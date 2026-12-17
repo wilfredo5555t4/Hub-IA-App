@@ -90,6 +90,16 @@ a{color:var(--a)}small,#st{color:var(--m)}#mic.on{background:#c0392b;color:#fff}
     </div>
     <small id="ecoStatus" style="display:block;margin-top:6px"></small>
   </div>
+  <div class="card">
+    <h4>3. Agentes Autónomos de Codificación, Discernimiento y Carpeado</h4>
+    <p>Analiza, separa archivos útiles de basura, organiza carpetas (#01, #02...) y corrige el código antes de empaquetar.</p>
+    <div class="row">
+      <button class="sky" id="agOrganize">🗂️ Discernir y Carpear</button>
+      <button class="ok" id="agFix">🛠️ Agente Corrector</button>
+      <button class="go" id="agFull">⚡ Pipeline Completo + Enviar</button>
+    </div>
+    <div id="agentOut" style="margin-top:8px;white-space:pre-wrap;font-size:.84rem;color:var(--sky)"></div>
+  </div>
 </section>
 
 <section id="mem" class="pane">
@@ -164,7 +174,27 @@ async function gh(p,raw){const h={Accept:raw?'application/vnd.github.raw+json':'
 $('#sgo').onclick=async()=>{const q=$('#sq').value.trim();if(!q)return;const o=$('#sres');o.textContent='Buscando…';try{const j=await gh('/search/repositories?q='+encodeURIComponent(q)+'&sort=stars&per_page=8');o.textContent='';j.items.forEach(r=>{const c=document.createElement('div');c.className='card';c.style.marginTop='6px';c.innerHTML=`<h4>${r.full_name} ★${r.stargazers_count}</h4><p>${r.description||''}</p>`;const b=document.createElement('button');b.className='mini';b.textContent='Aprender';b.onclick=async()=>{b.textContent='Leyendo…';const rd=(await gh('/repos/'+r.full_name+'/readme',true)).slice(0,5000);const s=await ask([{role:'user',content:'Resume en 6 viñetas técnicas:\n'+rd}],'Analista técnico.');addMem(r.full_name+': '+s,'skill');b.textContent='Aprendido ✓'};c.append(b);o.append(c)})}catch(e){o.textContent='Error: '+e.message}};
 const RX=[['anthropic',/sk-ant-[A-Za-z0-9_-]{20,}/g],['openai',/sk-(?!ant-|or-)[A-Za-z0-9_-]{20,}/g],['gemini',/AIza[0-9A-Za-z_-]{35}/g],['groq',/gsk_[A-Za-z0-9]{20,}/g],['github',/(?:ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})/g]],EM={OPENAI_API_KEY:'openai',ANTHROPIC_API_KEY:'anthropic',GEMINI_API_KEY:'gemini',GOOGLE_API_KEY:'gemini',GROQ_API_KEY:'groq',GITHUB_TOKEN:'github'};
 function detect(t){const f=[],add=(p,k)=>{keys[p]=k;if(!f.some(x=>x[1]===k))f.push([p,k])};t.split(/\r?\n/).forEach(l=>{const m=l.match(/^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*=\s*["']?([^"'\s#]+)/);if(m&&EM[m[1]])add(EM[m[1]],m[2])});RX.forEach(([p,r])=>(t.match(r)||[]).forEach(k=>add(p,k)));return f}
-$('#det').onclick=()=>{const f=detect($('#raw').value);$('#raw').value='';ls.s('hub.keys',keys);const ai=f.map(x=>x[0]).find(p=>P[p]);if(ai&&!keys[cfg.prov]){cfg.prov=ai;cfg.model=P[ai].m}ls.s('hub.cfg',cfg);paintCfg();const o=$('#found');o.textContent='';f.forEach(x=>{const d=document.createElement('div');d.textContent=(P[x[0]]?P[x[0]].n:x[0])+' ✓ '+mask(x[1]);o.append(d)})};
+$('#det').onclick=()=>{const f=detect($('#raw').value);$('#raw').value='';ls.s('hub.keys',keys);const ai=f.map(x=>x[0]).find(p=>P[p]);if(ai&&!keys[cfg.prov]){cfg.prov=ai;cfg.model=P[ai].m}ls.s('hub.cfg',cfg);
+async function runAgent(mode){
+  if(!files.length){note('Sube primero los archivos del proyecto');return}
+  const out=$('#agentOut');out.textContent='⏳ Agente trabajando sobre '+files.length+' archivo(s)...';
+  const catalog=files.map((f,i)=>`#${String(i+1).padStart(2,'0')} ${f.path} (${f.content.length}B):\n${f.content.slice(0,3000)}`).join('\n---\n');
+  const prompts={
+    org:'Actúa como Agente Arquitecto y Carpeador. Discierne qué archivos son útiles, detecta duplicados o basura, y entrega el árbol de carpetas ordenado con su numeración #01, #02...:\n'+catalog,
+    fix:'Actúa como Agente Corrector de Código. Revisa errores de sintaxis, imports rotos, URLs mal formadas o fallos de pantalla en blanco, y entrega los archivos corregidos:\n'+catalog,
+    full:'Ejecuta el pipeline completo de ingeniería: 1) Discierne y carpea los archivos necesarios, 2) Corrige cualquier error de código, 3) Prepara el resumen listo para compilar en Sysner:\n'+catalog
+  };
+  try{
+    const res=await ask([{role:'user',content:prompts[mode]}],sysPrompt());
+    out.textContent=res;
+    addMem('Agente ('+mode+'): '+res.slice(0,500),'agente');
+    if(mode==='full')await pushToSysner(files.concat([{path:'PLAN_AGENTES_HUB.md',content:res}]));
+  }catch(e){out.textContent='⚠️ Error del agente: '+e.message}
+}
+$('#agOrganize').onclick=()=>runAgent('org');
+$('#agFix').onclick=()=>runAgent('fix');
+$('#agFull').onclick=()=>runAgent('full');
+paintCfg();const o=$('#found');o.textContent='';f.forEach(x=>{const d=document.createElement('div');d.textContent=(P[x[0]]?P[x[0]].n:x[0])+' ✓ '+mask(x[1]);o.append(d)})};
 $('#wipe').onclick=()=>{keys={};ls.s('hub.keys',{});$('#found').textContent='Borradas.'};
 function paintCfg(){$('#prov').value=cfg.prov;$('#model').value=cfg.model;$('#base').value=cfg.base;$('#base').style.display=cfg.prov==='custom'?'block':'none';$('#urlSysner').value=cfg.sysner;$('#urlVercel').value=cfg.vercel;$('#urlElite').value=cfg.elite}
 Object.keys(P).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=P[k].n;$('#prov').append(o)});
