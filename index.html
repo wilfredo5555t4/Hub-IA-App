@@ -134,9 +134,9 @@ a{color:var(--a)}small,#st{color:var(--m)}#mic.on{background:#c0392b;color:#fff}
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const ls={g:(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},s:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const H="https://",L="http://127.0.0.1:";
-const P={groq:{n:'Groq (Rápido)',m:'llama-3.3-70b-versatile',k:'oai',b:H+'api.https://groq.com'},gemini:{n:'Google Gemini',m:'gemini-2.5-flash',k:'gem'},openai:{n:'OpenAI',m:'gpt-4o-mini',k:'oai',b:H+'api.openai.com'},custom:{n:'Ollama (:11434)',m:'llama3.2',k:'oai',b:L+'11434/v1'}};
+const P={groq:{n:'Groq (Rápido)',m:'llama-3.3-70b-versatile',k:'oai',b:H+'https://groq.com'},gemini:{n:'Google Gemini',m:'gemini-2.5-flash',k:'gem'},openai:{n:'OpenAI',m:'gpt-4o-mini',k:'oai',b:H+'api.openai.com'},custom:{n:'Ollama (:11434)',m:'llama3.2',k:'oai',b:L+'11434/v1'}};
 let cfg=ls.g('hub.cfg',{prov:'groq',model:P.groq.m,base:P.custom.b,tts:false,sysner:L+'8088',vercel:H+'sysner-ingeniero-maestro-de-compila.vercel.app',elite:L+'8099'});
-let keys=ls.g('hub.keys',{}),mem=ls.g('hub.mem',[]),chat=ls.g('hub.chat',[]),files=ls.g('hub.files',[]);
+let keys=ls.g('hub.keys',{}),mem=ls.g('hub.mem',[{"id": 1001, "text": "SKILL SIMBOX (anshpay/simbox): Plano de control open-source (MIT) en Python 3.12+ para ejecutar y probar apps Apple (iOS 27.2, iPadOS, watchOS, tvOS, visionOS, macOS) en Linux sin hardware Mac. Usa simbox.toml, x86Sim (traducción ARM64 + Metal sobre Vulkan sin VM), QEMU/KVM + reims-vgpu (macOS con suspensión 0% CPU y wake en 316ms), xtool para compilar Swift en Linux y simbox doctor/fabric/turbo.", "tag": "skill-simbox", "ts": 1700000000000}, {"id": 1002, "text": "SKILL WRAPPLI (arikw/wrappli): App Android (GPL-3.0) que convierte cualquier web o servidor local (ej. http://127.0.0.1:8090 o apps en Vercel) en una APK/app Android independiente directamente en el teléfono, con almacenamiento aislado, permisos de micrófono/cámara, bloqueo de anuncios, userscripts y soporte de Android TV.", "tag": "skill-wrappli", "ts": 1700000000001}, {"id": 1003, "text": "SKILL SPARKYFITNESS (CodeWithCJ/SparkyFitness): Plataforma autoalojada (self-hosted, TypeScript) de seguimiento de salud, nutrición, calorías, ejercicio, hidratación y métricas corporales potenciada con IA y privacidad total, alternativa a MyFitnessPal con soporte web y Apple Watch.", "tag": "skill-sparkyfitness", "ts": 1700000000002}, {"id": 1004, "text": "SKILL PDFMATHTRANSLATE (PDFMathTranslate): Herramienta científica para traducir documentos PDF académicos y técnicos preservando intactas todas las fórmulas matemáticas LaTeX, tablas, gráficos y maquetación original.", "tag": "skill-pdfmathtranslate", "ts": 1700000000003}]),chat=ls.g('hub.chat',[]),files=ls.g('hub.files',[]);
 const mask=k=>k.length>10?k.slice(0,4)+'…'+k.slice(-3):'•••',note=t=>{$('#st').textContent=t;setTimeout(()=>{if($('#st').textContent===t)$('#st').textContent=''},3500)};
 $$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.classList.toggle('on',x===b));$$('.pane').forEach(p=>p.classList.toggle('on',p.id===b.dataset.t))});
 async function pingPilots(){for(const[id,u]of[['#p-sysner',cfg.sysner],['#p-elite',cfg.elite],['#p-hub',L+'8090']]){const el=$(id);try{const c=new AbortController();setTimeout(()=>c.abort(),2000);await fetch(u,{mode:'no-cors',signal:c.signal});el.className='dot on'}catch(e){el.className='dot off'}}}
@@ -152,15 +152,17 @@ $('#doConvert').onclick=()=>{if(!files.length){note('Sube archivos primero');ret
 function speak(t){if(!cfg.tts||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/```[\s\(\S\)]*?```/g,'código'));u.lang='es-ES';speechSynthesis.speak(u)}
 $('#ttsBtn').onclick=()=>{cfg.tts=!cfg.tts;ls.s('hub.cfg',cfg);$('#ttsBtn').textContent=cfg.tts?'🔊 Voz ON':'🔊 Voz OFF'};$('#ttsBtn').textContent=cfg.tts?'🔊 Voz ON':'🔊 Voz OFF';
 async function ask(msgs,sys){
-  const p=P[cfg.prov],k=keys[cfg.prov]||'';let r,j;
-  if(p.k==='oai'){
-    const base=(cfg.prov==='custom'?cfg.base:p.b).replace(/\/$/,'');
-    r=await fetch(base+'/chat/completions',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},k?{Authorization:'Bearer '+k}:{}),body:JSON.stringify({model:cfg.model,messages:[{role:'system',content:sys}].concat(msgs)})});
-    j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||r.status);return j.choices[0].message.content;
+  const p=P[cfg.prov],k=keys[cfg.prov]||'';
+  const fullMsgs=[{role:'system',content:sys}].concat(msgs);
+  if(location.hostname==='127.0.0.1'||location.hostname==='localhost'){
+    const r=await fetch('/api/proxy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({provider:cfg.prov,model:cfg.model,key:k,messages:fullMsgs})});
+    const j=await r.json();
+    if(!r.ok)throw new Error((j.error&&j.error.message)||j.error||r.status);
+    return j.choices[0].message.content;
   }
-  const url=H+'generativelanguage.googleapis.com/v1beta/models/'+cfg.model+':generateContent';
-  r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}))})});
-  j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||r.status);return j.candidates[0].content.parts.map(x=>x.text||'').join('');
+  const base=(cfg.prov==='custom'?cfg.base:p.b).replace(/\/$/,'');
+  const r=await fetch(base+'/chat/completions',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},k?{Authorization:'Bearer '+k}:{}),body:JSON.stringify({model:cfg.model,messages:fullMsgs})});
+  const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||r.status);return j.choices[0].message.content;
 }
 function sysPrompt(){const fc=files.length?'\nArchivos:\n'+files.map((f,i)=>`#${String(i+1).padStart(2,'0')} ${f.path}:\n${f.content.slice(0,4000)}`).join('\n---\n'):'';const mc=mem.length?'\nMemoria:\n'+mem.slice(0,5).map(m=>'- '+m.text).join('\n'):'';return 'Eres Hub IA, cerebro central conectado a Sysner (:8088), Sebastián (:8099) y Vercel. Responde directo en español sin saludos iniciales.'+mc+fc}
 function renderChat(){const l=$('#log');l.textContent='';chat.forEach(m=>{const d=document.createElement('div');d.className='msg '+m.role;d.textContent=m.content;if(m.role==='assistant'){const r=document.createElement('div');r.className='acts';const b1=document.createElement('button');b1.className='mini';b1.textContent='📋 Copiar';b1.onclick=()=>{navigator.clipboard.writeText(m.content);note('Copiado')};const b2=document.createElement('button');b2.className='mini';b2.textContent='🚀 Enviar a Sysner';b2.onclick=()=>pushToSysner([{path:'resultado-hub.txt',content:m.content}]);const b3=document.createElement('button');b3.className='mini';b3.textContent='＋ Memoria';b3.onclick=()=>{addMem(m.content.slice(0,600),'chat');note('Guardado')};r.append(b1,b2,b3);d.append(r)}l.append(d)});l.scrollTop=l.scrollHeight}
@@ -175,6 +177,8 @@ $('#sgo').onclick=async()=>{const q=$('#sq').value.trim();if(!q)return;const o=$
 const RX=[['anthropic',/sk-ant-[A-Za-z0-9_-]{20,}/g],['openai',/sk-(?!ant-|or-)[A-Za-z0-9_-]{20,}/g],['gemini',/AIza[0-9A-Za-z_-]{35}/g],['groq',/gsk_[A-Za-z0-9]{20,}/g],['github',/(?:ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})/g]],EM={OPENAI_API_KEY:'openai',ANTHROPIC_API_KEY:'anthropic',GEMINI_API_KEY:'gemini',GOOGLE_API_KEY:'gemini',GROQ_API_KEY:'groq',GITHUB_TOKEN:'github'};
 function detect(t){const f=[],add=(p,k)=>{keys[p]=k;if(!f.some(x=>x[1]===k))f.push([p,k])};t.split(/\r?\n/).forEach(l=>{const m=l.match(/^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*=\s*["']?([^"'\s#]+)/);if(m&&EM[m[1]])add(EM[m[1]],m[2])});RX.forEach(([p,r])=>(t.match(r)||[]).forEach(k=>add(p,k)));return f}
 $('#det').onclick=()=>{const f=detect($('#raw').value);$('#raw').value='';ls.s('hub.keys',keys);const ai=f.map(x=>x[0]).find(p=>P[p]);if(ai&&!keys[cfg.prov]){cfg.prov=ai;cfg.model=P[ai].m}ls.s('hub.cfg',cfg);
+
+paintCfg();const o=$('#found');o.textContent='';f.forEach(x=>{const d=document.createElement('div');d.textContent=(P[x[0]]?P[x[0]].n:x[0])+' ✓ '+mask(x[1]);o.append(d)})};
 async function runAgent(mode){
   if(!files.length){note('Sube primero los archivos del proyecto');return}
   const out=$('#agentOut');out.textContent='⏳ Agente trabajando sobre '+files.length+' archivo(s)...';
@@ -194,7 +198,6 @@ async function runAgent(mode){
 $('#agOrganize').onclick=()=>runAgent('org');
 $('#agFix').onclick=()=>runAgent('fix');
 $('#agFull').onclick=()=>runAgent('full');
-paintCfg();const o=$('#found');o.textContent='';f.forEach(x=>{const d=document.createElement('div');d.textContent=(P[x[0]]?P[x[0]].n:x[0])+' ✓ '+mask(x[1]);o.append(d)})};
 $('#wipe').onclick=()=>{keys={};ls.s('hub.keys',{});$('#found').textContent='Borradas.'};
 function paintCfg(){$('#prov').value=cfg.prov;$('#model').value=cfg.model;$('#base').value=cfg.base;$('#base').style.display=cfg.prov==='custom'?'block':'none';$('#urlSysner').value=cfg.sysner;$('#urlVercel').value=cfg.vercel;$('#urlElite').value=cfg.elite}
 Object.keys(P).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=P[k].n;$('#prov').append(o)});
