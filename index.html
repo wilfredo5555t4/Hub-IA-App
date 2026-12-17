@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B1220"><title>Hub IA · Cerebro Central Ecosistema</title>
+<style>
+:root{--bg:#0B1220;--p:#131C31;--l:#243252;--fg:#E8ECF6;--m:#8C97B3;--a:#F2B84B;--ok:#34D399;--err:#F87171;--sky:#38BDF8}
+@media(prefers-color-scheme:light){:root{--bg:#f4f5f9;--p:#fff;--l:#d5d9e6;--fg:#161b2e;--m:#5c6684;--a:#b9770e;--ok:#157a55;--err:#dc2626;--sky:#0284c7}}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 "Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;max-width:860px;margin:auto;padding:max(6px,env(safe-area-inset-top)) 10px max(8px,env(safe-area-inset-bottom))}
+.bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;padding:4px 0}
+.pilots{display:flex;flex-wrap:wrap;gap:6px;font-size:.78rem}
+.dot{display:inline-flex;align-items:center;gap:4px;background:var(--p);border:1px solid var(--l);border-radius:99px;padding:2px 8px}
+.dot i{width:8px;height:8px;border-radius:50%;background:var(--m);display:inline-block}
+.dot.on i{background:var(--ok)}.dot.off i{background:var(--err)}
+nav{display:flex;gap:5px;padding:4px 0}nav button{flex:1;padding:7px 4px;font-size:.85rem}
+button,select,input,textarea{font:inherit;color:var(--fg);background:var(--p);border:1px solid var(--l);border-radius:8px;padding:8px}
+button{cursor:pointer}button.on,button.go{background:var(--a);color:#0B1220;border-color:var(--a);font-weight:700}
+button.sky{background:var(--sky);color:#0B1220;border-color:var(--sky);font-weight:700}
+button.ok{background:var(--ok);color:#0B1220;border-color:var(--ok);font-weight:700}
+.pane{display:none;flex:1;min-height:0;overflow:auto;flex-direction:column;gap:8px}.pane.on{display:flex}
+#log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:2px}
+.msg{white-space:pre-wrap;word-break:break-word;padding:10px 12px;border-radius:12px;max-width:94%;background:var(--p);border:1px solid var(--l)}
+.msg.user{align-self:flex-end;background:var(--l)}
+.acts{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.mini{padding:4px 8px;font-size:.78rem}
+.row{display:flex;gap:6px;flex-wrap:wrap}.row>input,.row>textarea{flex:1;min-width:140px}
+textarea{resize:vertical;width:100%}
+.card{background:var(--p);border:1px solid var(--l);border-radius:10px;padding:10px}.card h4{margin:0 0 6px}
+.card p{margin:0 0 6px;color:var(--m);font-size:.88rem;white-space:pre-wrap;word-break:break-word}
+.badge{display:inline-block;background:var(--l);color:var(--sky);font-weight:700;padding:1px 6px;border-radius:6px;margin-right:4px}
+a{color:var(--a)}small,#st{color:var(--m)}#mic.on{background:#c0392b;color:#fff}
+</style></head><body>
+
+<div class="bar">
+  <strong style="color:var(--a)">Hub IA · Cerebro Central</strong>
+  <div class="pilots">
+    <span class="dot" id="p-sysner"><i></i>Sysner :8088</span>
+    <span class="dot" id="p-elite"><i></i>Sebastián :8099</span>
+    <span class="dot" id="p-hub"><i></i>Hub :8090</span>
+  </div>
+</div>
+
+<nav>
+  <button data-t="chat" class="on">Chat & Voz</button>
+  <button data-t="eco">Ecosistema</button>
+  <button data-t="mem">Memoria</button>
+  <button data-t="sk">Skills</button>
+  <button data-t="key">Claves</button>
+</nav>
+
+<section id="chat" class="pane on">
+  <div id="log"></div>
+  <small id="st"></small>
+  <div class="row">
+    <button class="mini" id="paste">📋 Pegar</button>
+    <button class="mini" id="upbtn">📎 Subir Archivos</button>
+    <button class="mini" id="ttsBtn">🔊 Voz OFF</button>
+    <button class="mini" id="clrChat">🧹 Limpiar</button>
+    <input type="file" id="upfile" multiple hidden>
+  </div>
+  <div id="fstrip" style="display:flex;flex-wrap:wrap;gap:4px"></div>
+  <div class="row">
+    <textarea id="in" rows="2" placeholder="Ordena, convierte código o envía archivos a Sysner y Sebastián…"></textarea>
+    <button id="mic" title="Dictar por voz">🎤</button>
+    <button class="go" id="snd">Enviar</button>
+  </div>
+</section>
+
+<section id="eco" class="pane">
+  <div class="card">
+    <h4>1. Buscador Rápido y Carpetas/Archivos Numerados (#01, #02…)</h4>
+    <input id="fsearch" placeholder="Filtrar por #01, nombre o contenido…" style="width:100%;margin-bottom:6px">
+    <div id="flist"><small>No hay archivos cargados aún.</small></div>
+  </div>
+  <div class="card">
+    <h4>2. Puente Directo al Software de Edición y Compilación</h4>
+    <div class="row">
+      <input id="projName" value="Proyecto-Hub-503" placeholder="Nombre del proyecto">
+      <select id="convFmt">
+        <option value="kivy-apk">Convertir a Python + Kivy (APK)</option>
+        <option value="react-pwa">Convertir a React + Vite (PWA/Vercel)</option>
+        <option value="html-single">Convertir a HTML Único Autocontenido</option>
+        <option value="json-bundle">Exportar Paquete JSON Unificado</option>
+      </select>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="sky" id="sendSysner">🚀 Enviar a Sysner (:8088 / Vercel)</button>
+      <button class="ok" id="sendElite">🧠 Enviar a Sebastián / Elite (:8099)</button>
+      <button class="go" id="doConvert">⚙️ Convertir & Descargar</button>
+    </div>
+    <small id="ecoStatus" style="display:block;margin-top:6px"></small>
+  </div>
+</section>
+
+<section id="mem" class="pane">
+  <div class="row"><input id="mnew" placeholder="Nueva nota o regla científica"><button id="madd">Añadir</button></div>
+  <div class="row"><button id="mexp">Exportar</button><button id="mimp">Importar</button></div>
+  <input type="file" id="mf" accept=".json" hidden><div id="mlist"></div>
+</section>
+
+<section id="sk" class="pane">
+  <div class="row"><input id="sq" placeholder="Buscar skills o repos en GitHub…"><button class="go" id="sgo">Buscar</button></div>
+  <div id="sres"></div>
+</section>
+
+<section id="key" class="pane">
+  <div class="card"><h4>Proveedor IA Activo</h4>
+    <div class="row"><select id="prov"></select><input id="model" placeholder="Modelo"></div>
+    <input id="base" placeholder="URL base (Ollama :11434)" style="margin-top:6px;width:100%">
+  </div>
+  <div class="card"><h4>URLs del Ecosistema</h4>
+    <input id="urlSysner" placeholder="Local Sysner (:8088)" style="width:100%;margin-bottom:6px">
+    <input id="urlVercel" placeholder="Nube Sysner (Vercel)" style="width:100%;margin-bottom:6px">
+    <input id="urlElite" placeholder="Sebastián / Elite (:8099)" style="width:100%">
+  </div>
+  <div class="card"><h4>Pegue su .env, llaves o URLs</h4>
+    <textarea id="raw" rows="4" placeholder="GEMINI_API_KEY=…&#10;GROQ_API_KEY=…&#10;GITHUB_TOKEN=…"></textarea>
+    <div class="row" style="margin-top:6px"><button class="go" id="det">Detectar e integrar</button><button id="wipe">Borrar llaves</button></div>
+    <div id="found"></div>
+  </div>
+</section>
+<script>
+"use strict";
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const ls={g:(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}},s:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const H="https://",L="http://127.0.0.1:";
+const P={groq:{n:'Groq (Rápido)',m:'llama-3.3-70b-versatile',k:'oai',b:H+'https://groq.com'},gemini:{n:'Google Gemini',m:'gemini-2.5-flash',k:'gem'},openai:{n:'OpenAI',m:'gpt-4o-mini',k:'oai',b:H+'https://openai.com'},custom:{n:'Ollama (:11434)',m:'llama3.2',k:'oai',b:L+'11434/v1'}};
+let cfg=ls.g('hub.cfg',{prov:'groq',model:P.groq.m,base:P.custom.b,tts:false,sysner:L+'8088',vercel:H+'sysner-ingeniero-maestro-de-compila.vercel.app',elite:L+'8099'});
+let keys=ls.g('hub.keys',{}),mem=ls.g('hub.mem',[]),chat=ls.g('hub.chat',[]),files=ls.g('hub.files',[]);
+const mask=k=>k.length>10?k.slice(0,4)+'…'+k.slice(-3):'•••',note=t=>{$('#st').textContent=t;setTimeout(()=>{if($('#st').textContent===t)$('#st').textContent=''},3500)};
+$$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.classList.toggle('on',x===b));$$('.pane').forEach(p=>p.classList.toggle('on',p.id===b.dataset.t))});
+async function pingPilots(){for(const[id,u]of[['#p-sysner',cfg.sysner],['#p-elite',cfg.elite],['#p-hub',L+'8090']]){const el=$(id);try{const c=new AbortController();setTimeout(()=>c.abort(),2000);await fetch(u,{mode:'no-cors',signal:c.signal});el.className='dot on'}catch(e){el.className='dot off'}}}
+setInterval(pingPilots,8000);pingPilots();
+function renderFiles(){const st=$('#fstrip');st.textContent='';files.forEach((f,i)=>{const n='#'+String(i+1).padStart(2,'0'),b=document.createElement('button');b.className='mini';b.textContent=`${n} ${f.path} ✕`;b.onclick=()=>{files.splice(i,1);ls.s('hub.files',files);renderFiles()};st.append(b)});const q=($('#fsearch').value||'').toLowerCase(),fl=$('#flist');fl.textContent='';if(!files.length){fl.innerHTML='<small>Sin archivos aún.</small>';return}files.forEach((f,i)=>{const n='#'+String(i+1).padStart(2,'0');if(q&&!n.includes(q)&&!f.path.toLowerCase().includes(q)&&!f.content.toLowerCase().includes(q))return;const c=document.createElement('div');c.className='card';c.style.marginTop='6px';c.innerHTML=`<div><span class="badge">${n}</span><strong>${f.path}</strong> <small>(${f.content.length} B)</small></div>`;const r=document.createElement('div');r.className='acts';const b1=document.createElement('button');b1.className='mini';b1.textContent='📋 Copiar';b1.onclick=()=>{navigator.clipboard.writeText(f.content);note('Copiado '+n)};const b2=document.createElement('button');b2.className='mini';b2.textContent='🔍 Auditar';b2.onclick=()=>{$('nav button[data-t="chat"]').click();$('#in').value=`Audita y corrige ${n} (${f.path}) sin errores.`};r.append(b1,b2);c.append(r);fl.append(c)})}
+$('#fsearch').oninput=renderFiles;$('#upbtn').onclick=()=>$('#upfile').click();
+$('#upfile').onchange=async e=>{for(const f of e.target.files){const t=await f.text(),i=files.findIndex(x=>x.path===f.name);if(i>=0)files[i].content=t;else files.push({path:f.name,content:t})}ls.s('hub.files',files);renderFiles();note(`Cargados ${e.target.files.length}`)};
+$('#paste').onclick=async()=>{try{$('#in').value+=await navigator.clipboard.readText();note('Pegado')}catch(e){note('Sin permiso')}};
+async function pushToSysner(cf){const list=cf||files;if(!list.length){note('Sube archivos primero');return}const st=$('#ecoStatus');st.textContent='Enviando a Sysner…';const pl={projectName:$('#projName').value||'Proyecto-Hub-503',files:list};for(const b of[cfg.sysner,cfg.vercel]){if(!b)continue;try{const r=await fetch(b.replace(/\/$/,'')+'/api/termux/session',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pl)});if(r.ok){const j=await r.json();st.textContent=`✅ Enviado a Sysner (${b}) · ID: ${j.sessionId}`;note('Enviado ✓');return}}catch(e){}}st.textContent='⚠️ Verifica Sysner (:8088 o Vercel).'}
+$('#sendSysner').onclick=()=>pushToSysner();
+$('#sendElite').onclick=async()=>{if(!files.length){note('Sube archivos primero');return}await navigator.clipboard.writeText(files.map((f,i)=>`#${String(i+1).padStart(2,'0')} ${f.path}:\n${f.content}`).join('\n\n'));$('#ecoStatus').textContent='✅ Copiado. Abriendo Sebastián (:8099)…';window.open(cfg.elite||L+'8099','_blank')};
+$('#doConvert').onclick=()=>{if(!files.length){note('Sube archivos primero');return}$('nav button[data-t="chat"]').click();$('#in').value=`Convierte los archivos cargados (#01 a #${String(files.length).padStart(2,'0')}) al formato "${$('#convFmt').value}" listo para producción.`;send()};
+function speak(t){if(!cfg.tts||!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/```[\s\(\S\)]*?```/g,'código'));u.lang='es-ES';speechSynthesis.speak(u)}
+$('#ttsBtn').onclick=()=>{cfg.tts=!cfg.tts;ls.s('hub.cfg',cfg);$('#ttsBtn').textContent=cfg.tts?'🔊 Voz ON':'🔊 Voz OFF'};$('#ttsBtn').textContent=cfg.tts?'🔊 Voz ON':'🔊 Voz OFF';
+async function ask(msgs,sys){const p=P[cfg.prov],k=keys[cfg.prov]||'';let r,j;if(p.k==='oai'){r=await fetch((cfg.prov==='custom'?cfg.base:p.b)+'/chat/completions',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},k?{Authorization:'Bearer '+k}:{}),body:JSON.stringify({model:cfg.model,messages:[{role:'system',content:sys}].concat(msgs)})});j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||r.status);return j.choices[0].message.content}r=await fetch(H+'https://googleapis.com',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':k},body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}))})});j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||r.status);return j.candidates[0].content.parts.map(x=>x.text||'').join('')}
+function sysPrompt(){const fc=files.length?'\nArchivos:\n'+files.map((f,i)=>`#${String(i+1).padStart(2,'0')} ${f.path}:\n${f.content.slice(0,4000)}`).join('\n---\n'):'';const mc=mem.length?'\nMemoria:\n'+mem.slice(0,5).map(m=>'- '+m.text).join('\n'):'';return 'Eres Hub IA, cerebro central conectado a Sysner (:8088), Sebastián (:8099) y Vercel. Responde directo en español sin saludos iniciales.'+mc+fc}
+function renderChat(){const l=$('#log');l.textContent='';chat.forEach(m=>{const d=document.createElement('div');d.className='msg '+m.role;d.textContent=m.content;if(m.role==='assistant'){const r=document.createElement('div');r.className='acts';const b1=document.createElement('button');b1.className='mini';b1.textContent='📋 Copiar';b1.onclick=()=>{navigator.clipboard.writeText(m.content);note('Copiado')};const b2=document.createElement('button');b2.className='mini';b2.textContent='🚀 Enviar a Sysner';b2.onclick=()=>pushToSysner([{path:'resultado-hub.txt',content:m.content}]);const b3=document.createElement('button');b3.className='mini';b3.textContent='＋ Memoria';b3.onclick=()=>{addMem(m.content.slice(0,600),'chat');note('Guardado')};r.append(b1,b2,b3);d.append(r)}l.append(d)});l.scrollTop=l.scrollHeight}
+async function send(){const t=$('#in').value.trim();if(!t)return;$('#in').value='';if(t.startsWith('/recordar ')){addMem(t.slice(10),'manual');note('Guardado');return}chat.push({role:'user',content:t});renderChat();$('#st').textContent='Procesando…';try{const a=await ask(chat.slice(-10),sysPrompt());chat.push({role:'assistant',content:a});speak(a)}catch(e){chat.push({role:'assistant',content:'Error: '+e.message})}$('#st').textContent='';ls.s('hub.chat',chat.slice(-60));renderChat()}
+$('#snd').onclick=send;$('#clrChat').onclick=()=>{chat=[];ls.s('hub.chat',[]);renderChat()};$('#in').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey))send()});
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;$('#mic').onclick=()=>{if(!SR){note('Sin dictado');return}if(rec){rec.stop();return}rec=new SR();rec.lang='es-SV';rec.onresult=e=>{$('#in').value+=e.results[0][0].transcript+' '};rec.onend=()=>{rec=null;$('#mic').classList.remove('on')};rec.start();$('#mic').classList.add('on')};
+function addMem(t,g){mem.unshift({id:Date.now()+Math.random(),text:t,tag:g,ts:Date.now()});mem=mem.slice(0,300);ls.s('hub.mem',mem);renderMem()}
+function renderMem(){const l=$('#mlist');l.textContent='';if(!mem.length){l.textContent='Sin notas.';return}mem.forEach(m=>{const c=document.createElement('div');c.className='card';c.innerHTML=`<p>${m.text}</p><small>${m.tag}</small>`;const b=document.createElement('button');b.className='mini';b.textContent='Borrar';b.onclick=()=>{mem=mem.filter(x=>x.id!==m.id);ls.s('hub.mem',mem);renderMem()};c.append(b);l.append(c)})}
+$('#madd').onclick=()=>{const t=$('#mnew').value.trim();if(t){addMem(t,'manual');$('#mnew').value=''}};$('#mexp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(mem,null,1)],{type:'application/json'}));a.download='memoria-hub.json';a.click()};$('#mimp').onclick=()=>$('#mf').click();$('#mf').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(Array.isArray(j)){mem=j.concat(mem).slice(0,300);ls.s('hub.mem',mem);renderMem()}}catch(x){}};
+async function gh(p,raw){const h={Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json'};if(keys.github)h.Authorization='Bearer '+keys.github;const r=await fetch(H+'https://github.com'+p,{headers:h});if(!r.ok)throw new Error('GitHub '+r.status);return raw?r.text():r.json()}
+$('#sgo').onclick=async()=>{const q=$('#sq').value.trim();if(!q)return;const o=$('#sres');o.textContent='Buscando…';try{const j=await gh('/search/repositories?q='+encodeURIComponent(q)+'&sort=stars&per_page=8');o.textContent='';j.items.forEach(r=>{const c=document.createElement('div');c.className='card';c.style.marginTop='6px';c.innerHTML=`<h4>${r.full_name} ★${r.stargazers_count}</h4><p>${r.description||''}</p>`;const b=document.createElement('button');b.className='mini';b.textContent='Aprender';b.onclick=async()=>{b.textContent='Leyendo…';const rd=(await gh('/repos/'+r.full_name+'/readme',true)).slice(0,5000);const s=await ask([{role:'user',content:'Resume en 6 viñetas técnicas:\n'+rd}],'Analista técnico.');addMem(r.full_name+': '+s,'skill');b.textContent='Aprendido ✓'};c.append(b);o.append(c)})}catch(e){o.textContent='Error: '+e.message}};
+const RX=[['anthropic',/sk-ant-[A-Za-z0-9_-]{20,}/g],['openai',/sk-(?!ant-|or-)[A-Za-z0-9_-]{20,}/g],['gemini',/AIza[0-9A-Za-z_-]{35}/g],['groq',/gsk_[A-Za-z0-9]{20,}/g],['github',/(?:ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,})/g]],EM={OPENAI_API_KEY:'openai',ANTHROPIC_API_KEY:'anthropic',GEMINI_API_KEY:'gemini',GOOGLE_API_KEY:'gemini',GROQ_API_KEY:'groq',GITHUB_TOKEN:'github'};
+function detect(t){const f=[],add=(p,k)=>{keys[p]=k;if(!f.some(x=>x[1]===k))f.push([p,k])};t.split(/\r?\n/).forEach(l=>{const m=l.match(/^\s*(?:export\s+)?([A-Z][A-Z0-9_]*)\s*=\s*["']?([^"'\s#]+)/);if(m&&EM[m[1]])add(EM[m[1]],m[2])});RX.forEach(([p,r])=>(t.match(r)||[]).forEach(k=>add(p,k)));return f}
+$('#det').onclick=()=>{const f=detect($('#raw').value);$('#raw').value='';ls.s('hub.keys',keys);const ai=f.map(x=>x[0]).find(p=>P[p]);if(ai&&!keys[cfg.prov]){cfg.prov=ai;cfg.model=P[ai].m}ls.s('hub.cfg',cfg);paintCfg();const o=$('#found');o.textContent='';f.forEach(x=>{const d=document.createElement('div');d.textContent=(P[x[0]]?P[x[0]].n:x[0])+' ✓ '+mask(x[1]);o.append(d)})};
+$('#wipe').onclick=()=>{keys={};ls.s('hub.keys',{});$('#found').textContent='Borradas.'};
+function paintCfg(){$('#prov').value=cfg.prov;$('#model').value=cfg.model;$('#base').value=cfg.base;$('#base').style.display=cfg.prov==='custom'?'block':'none';$('#urlSysner').value=cfg.sysner;$('#urlVercel').value=cfg.vercel;$('#urlElite').value=cfg.elite}
+Object.keys(P).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=P[k].n;$('#prov').append(o)});
+$('#prov').onchange=e=>{cfg.prov=e.target.value;cfg.model=P[cfg.prov].m;ls.s('hub.cfg',cfg);paintCfg()};$('#model').onchange=e=>{cfg.model=e.target.value.trim();ls.s('hub.cfg',cfg)};$('#base').onchange=e=>{cfg.base=e.target.value.trim();ls.s('hub.cfg',cfg)};$('#urlSysner').onchange=e=>{cfg.sysner=e.target.value.trim();ls.s('hub.cfg',cfg)};$('#urlVercel').onchange=e=>{cfg.vercel=e.target.value.trim();ls.s('hub.cfg',cfg)};$('#urlElite').onchange=e=>{cfg.elite=e.target.value.trim();ls.s('hub.cfg',cfg)};
+paintCfg();renderFiles();renderMem();renderChat();
+</script></body></html>
