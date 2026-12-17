@@ -15,6 +15,7 @@ def load_all_envs():
 load_all_envs()
 H = "https://"
 PROVIDERS = {
+    "sysner": {"url": "http://localhost:8088/api/chat", "env": None, "type": "sysner", "model": "gemini-3.5-flash-lite"},
     "groq":      {"url": H+"api"+chr(46)+"groq"+chr(46)+"com/openai/v1/chat/completions", "env": "GROQ_API_KEY",      "type": "openai",    "model": "llama-3.3-70b-versatile"},
     "openai":    {"url": H+"api"+chr(46)+"openai"+chr(46)+"com/v1/chat/completions",      "env": "OPENAI_API_KEY",    "type": "openai",    "model": "gpt-4o-mini"},
     "ollama":    {"url": "http://127"+chr(46)+"0"+chr(46)+"0"+chr(46)+"1:11434/v1/chat/completions","env": None,                "type": "openai",    "model": "qwen2.5:3b"},
@@ -59,6 +60,19 @@ class HubProxyHandler(BaseHTTPRequestHandler):
                 if api_key: headers["Authorization"] = f"Bearer {api_key}"
                 req = urllib.request.Request(p["url"], data=json.dumps({"model": body.get("model") or p["model"], "messages": messages, "max_tokens": 1500}).encode("utf-8"), headers=headers)
                 with urllib.request.urlopen(req, timeout=120) as r: return self.send_json(json.loads(r.read().decode("utf-8")), r.status)
+            elif p["type"] == "sysner":
+                sys_p = next((m.get("content", "") for m in messages if m.get("role") == "system"), "")
+                u_msg = next((m.get("content", "") for m in reversed(messages) if m.get("role") == "user"), "Hola")
+                hist = [m for m in messages if m.get("role") != "system"][:-1]
+                req = urllib.request.Request(
+                    p["url"],
+                    data=json.dumps({"message": u_msg, "history": hist, "projectName": "Hub-IA-Central"}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                )
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    data = json.loads(r.read().decode("utf-8"))
+                txt = data.get("reply") or data.get("text") or str(data)
+                return self.send_json({"choices": [{"message": {"role": "assistant", "content": txt}}]})
             elif p["type"] == "gemini":
                 url = f'{p["url"]}/{body.get("model") or p["model"]}:generateContent?key={api_key}'
                 sys_p = next((m.get("content", "") for m in messages if m.get("role") == "system"), "")
